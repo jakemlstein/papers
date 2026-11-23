@@ -519,6 +519,11 @@
   }
 
   /* ---------- Scroll wiring ---------- */
+  // the single graphic moves into whichever section is being read
+  function dock(el) {
+    const fig = el.closest('.scrolly').querySelector('figure.graphic');
+    if (svg.node().parentNode !== fig) { fig.appendChild(cap); fig.appendChild(svg.node()); }
+  }
   function show(id, mode) {
     if (current && current !== id) {
       scenes[current].g.classed('on', false);
@@ -535,8 +540,12 @@
   scroller.setup({ step: '.step', offset: window.innerWidth < 820 ? 0.85 : 0.6 })
     .onStepEnter(({ element }) => {
       steps.classed('is-active', function () { return this === element; });
+      dock(element);
       show(element.dataset.scene, element.dataset.mode);
     });
   window.addEventListener('resize', () => scroller.resize());
+  // chapter headings fade up as they enter
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.35 });
+  document.querySelectorAll('.chapter').forEach(c => io.observe(c));
   show('asym', 'subject');
 })();
