@@ -194,7 +194,7 @@
     const s = make('data'), g = s.g;
     title(g, 'Where the data came from');
     const ny = 290, R = 40;
-    const nodes = [ { k: 'Uber', sub: 'holds the data', x: 66, c: C.ink }, { k: 'Worker Info', sub: 'Exchange', x: 440, c: C.standby }, { k: 'Oxford', sub: 'researchers', x: 574, c: C.driver } ];
+    const nodes = [ { k: 'Uber', sub: 'holds the data', x: 66, c: C.ink }, { k: 'Worker Info Exchange', sub: 'non-profit', x: 440, c: C.standby }, { k: 'Oxford', sub: 'researchers', x: 574, c: C.driver } ];
     nodes.forEach(n => {
       g.append('circle').attr('cx', n.x).attr('cy', ny).attr('r', R).attr('fill', C.bg).attr('stroke', n.c).attr('stroke-width', 3);
       g.append('text').attr('x', n.x).attr('y', ny + 82).attr('text-anchor', 'middle').attr('class', 'lbl').style('font-weight', 700).style('font-size', '14px').text(n.k);
