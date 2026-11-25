@@ -407,29 +407,56 @@
     };
   }
 
-  /* ---------- Scene: waiting ---------- */
+  /* ---------- Scene: waiting (Figure 2, digitised) ---------- */
   {
     const s = make('wait'), g = s.g;
-    title(g, 'Hours per day (approximate)');
-    const years = [2020, 2021, 2022, 2023, 2024];
-    const trip = [2.0, 2.0, 2.0, 2.0, 2.0];
-    const stand = [1.4, 1.45, 1.6, 2.2, 2.6];
-    const x = d3.scalePoint(years, [90, 560]);
-    const y = d3.scaleLinear([0, 3.2], [460, 120]);
-    g.append('g').attr('transform', 'translate(0,460)').call(d3.axisBottom(x).tickFormat(d3.format('d'))).selectAll('text').style('font-size', '13px');
-    g.append('g').attr('transform', 'translate(90,0)').call(d3.axisLeft(y).ticks(4).tickFormat(d => d + 'h')).selectAll('text').style('font-size', '13px');
-    const line = d3.line().x((d, i) => x(years[i])).y(d => y(d)).curve(d3.curveMonotoneX);
-    const pT = g.append('path').datum(trip).attr('d', line).attr('fill', 'none').attr('stroke', C.driver).attr('stroke-width', 5).attr('stroke-linecap', 'butt');
-    const pS = g.append('path').datum(stand).attr('d', line).attr('fill', 'none').attr('stroke', C.standby).attr('stroke-width', 5).attr('stroke-linecap', 'butt');
-    g.append('text').attr('x', 566).attr('y', y(2) + 22).attr('class', 'lbl').style('fill', C.driver).style('font-weight', 700).attr('text-anchor', 'end').text('On a trip');
-    const lS = g.append('text').attr('x', 566).attr('y', y(2.6) - 14).attr('class', 'lbl').style('fill', C.ink).style('font-weight', 700).attr('text-anchor', 'end').text('Waiting (unpaid)');
-    function draw(p, delay) {
-      const L = p.node().getTotalLength();
-      p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().delay(D(delay)).duration(D(1600)).ease(d3.easeCubicInOut).attr('stroke-dashoffset', 0);
-    }
+    title(g, 'Average hours per day, Feb 2022 – Sep 2024');
+    // Monthly averages digitised from Figure 2 of the paper (values read from the published chart).
+    const DATA = [{"m": "2022-02", "trip": 1.95, "route": 0.774, "standby": 1.42}, {"m": "2022-03", "trip": 2.079, "route": 0.807, "standby": 1.415}, {"m": "2022-04", "trip": 2.047, "route": 0.787, "standby": 1.602}, {"m": "2022-05", "trip": 1.98, "route": 0.78, "standby": 1.46}, {"m": "2022-06", "trip": 1.801, "route": 0.677, "standby": 1.538}, {"m": "2022-07", "trip": 1.956, "route": 0.768, "standby": 1.414}, {"m": "2022-08", "trip": 1.917, "route": 0.748, "standby": 1.469}, {"m": "2022-09", "trip": 2.035, "route": 0.748, "standby": 1.732}, {"m": "2022-10", "trip": 2.216, "route": 0.807, "standby": 1.728}, {"m": "2022-11", "trip": 2.171, "route": 0.8, "standby": 1.87}, {"m": "2022-12", "trip": 2.141, "route": 0.845, "standby": 1.665}, {"m": "2023-01", "trip": 1.815, "route": 0.677, "standby": 2.149}, {"m": "2023-02", "trip": 1.867, "route": 0.639, "standby": 2.134}, {"m": "2023-03", "trip": 2.291, "route": 0.78, "standby": 2.463}, {"m": "2023-04", "trip": 2.095, "route": 0.722, "standby": 2.5}, {"m": "2023-05", "trip": 2.223, "route": 0.722, "standby": 2.756}, {"m": "2023-06", "trip": 2.262, "route": 0.702, "standby": 2.421}, {"m": "2023-07", "trip": 2.25, "route": 0.728, "standby": 2.238}, {"m": "2023-08", "trip": 2.083, "route": 0.67, "standby": 2.38}, {"m": "2023-09", "trip": 2.371, "route": 0.735, "standby": 2.497}, {"m": "2023-10", "trip": 2.25, "route": 0.702, "standby": 2.484}, {"m": "2023-11", "trip": 2.244, "route": 0.709, "standby": 2.51}, {"m": "2023-12", "trip": 2.446, "route": 0.826, "standby": 2.403}, {"m": "2024-01", "trip": 2.083, "route": 0.658, "standby": 2.839}, {"m": "2024-02", "trip": 2.171, "route": 0.728, "standby": 2.593}, {"m": "2024-03", "trip": 2.247, "route": 0.741, "standby": 3.01}, {"m": "2024-04", "trip": 1.784, "route": 0.587, "standby": 2.514}, {"m": "2024-05", "trip": 2.436, "route": 0.747, "standby": 2.923}, {"m": "2024-06", "trip": 2.453, "route": 0.755, "standby": 2.527}, {"m": "2024-07", "trip": 2.58, "route": 0.826, "standby": 2.59}, {"m": "2024-08", "trip": 1.999, "route": 0.664, "standby": 2.209}, {"m": "2024-09", "trip": 2.209, "route": 0.709, "standby": 2.541}];
+    const parse = d3.utcParse('%Y-%m');
+    DATA.forEach(d => (d.t = parse(d.m)));
+    const series = [
+      { k: 'standby', label: 'Standby (unpaid)', c: C.standby },
+      { k: 'trip', label: 'On trip', c: C.driver },
+      { k: 'route', label: 'En route', c: C.enroute },
+    ];
+    const m = { l: 62, r: 24, t: 96, b: 84 };
+    const x = d3.scaleUtc([parse('2022-01'), parse('2024-09')], [m.l, 640 - m.r]);
+    const y = d3.scaleLinear([0, 3.2], [560 - m.b, m.t]);
+    const grid = g.append('g');
+    grid.selectAll('line.h').data(d3.range(0, 3.01, 0.5)).join('line').attr('x1', m.l).attr('x2', 640 - m.r)
+      .attr('y1', d => y(d)).attr('y2', d => y(d)).attr('stroke', 'rgba(185,214,242,.14)');
+    const ticks = d3.utcMonth.every(4).range(parse('2022-01'), parse('2024-10'));
+    grid.selectAll('line.v').data(ticks).join('line').attr('x1', d => x(d)).attr('x2', d => x(d))
+      .attr('y1', m.t).attr('y2', 560 - m.b).attr('stroke', 'rgba(185,214,242,.14)');
+    g.append('g').attr('transform', `translate(0,${560 - m.b})`)
+      .call(d3.axisBottom(x).tickValues(ticks).tickFormat(d3.utcFormat('%Y-%m')).tickSizeOuter(0))
+      .call(a => a.selectAll('text').attr('transform', 'rotate(-40)').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.5em').style('font-size', '11px'));
+    g.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues(d3.range(0, 3.01, 0.5)).tickFormat(d3.format('.1f')).tickSizeOuter(0))
+      .call(a => a.selectAll('text').style('font-size', '11px'));
+    g.append('text').attr('transform', `translate(20,${(m.t + 560 - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').attr('class', 'lbl-s').text('Hours');
+    g.append('text').attr('x', (m.l + 640 - m.r) / 2).attr('y', 548).attr('text-anchor', 'middle').attr('class', 'lbl-s').text('Year-Month');
+    // legend
+    const lg = g.append('g').attr('transform', 'translate(452,66)');
+    series.forEach((sr, i) => {
+      const r = lg.append('g').attr('transform', `translate(0,${i * 18})`);
+      r.append('line').attr('x1', 0).attr('x2', 22).attr('stroke', sr.c).attr('stroke-width', 2);
+      r.append('circle').attr('cx', 11).attr('r', 3.5).attr('fill', sr.c);
+      r.append('text').attr('x', 30).attr('y', 4).style('font-size', '12px').text(sr.label);
+    });
+    const line = k => d3.line().x(d => x(d.t)).y(d => y(d[k]));
+    const lines = series.map(sr => {
+      const p = g.append('path').datum(DATA).attr('d', line(sr.k)).attr('fill', 'none').attr('stroke', sr.c).attr('stroke-width', 2);
+      const dots = g.append('g').selectAll('circle').data(DATA).join('circle').attr('cx', d => x(d.t)).attr('cy', d => y(d[sr.k])).attr('r', 3.6).attr('fill', sr.c);
+      return { p, dots };
+    });
     s.enter = () => {
-      draw(pT, 0); draw(pS, 500);
-      lS.attr('opacity', 0).transition().delay(D(1900)).duration(D(400)).attr('opacity', 1);
+      lines.forEach(({ p, dots }, i) => {
+        const L = p.node().getTotalLength();
+        p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().delay(D(i * 250)).duration(D(1800)).ease(d3.easeLinear).attr('stroke-dashoffset', 0);
+        dots.attr('opacity', 0).transition().delay((d, j) => D(i * 250 + j * (1800 / DATA.length))).duration(D(150)).attr('opacity', 1);
+      });
     };
   }
 
