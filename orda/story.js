@@ -476,15 +476,14 @@
     const edges = g.insert('g', 'g.rn').selectAll('path').data(E).join('path').attr('d', d => d[0]).attr('fill', 'none')
       .attr('stroke', INK).attr('stroke-width', 1.3).attr('marker-end', 'url(#retArr)');
     const frame = g.insert('rect', ':first-child').attr('x', 6).attr('y', 84).attr('width', 626).attr('height', 372).attr('rx', 16).attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1.3);
-    g.append('text').attr('x', 6).attr('y', 480).style('font-size', '11px').style('fill', C.muted).text('Redrawn from Figure 4 of Stein et al., system design for the RRF retriever');
     const T = 450;
     s.enter = () => {
       nodes.interrupt().attr('opacity', 0).transition().delay(d => D(200 + d[5] * T)).duration(D(350)).attr('opacity', 1);
-      edges.interrupt().each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L); })
+      edges.interrupt().each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).attr('marker-end', null); })
         .transition().delay(d => D(200 + (d[1] - 0.6) * T)).duration(D(T * 0.6)).ease(d3.easeLinear).attr('stroke-dashoffset', 0)
-        .on('end', function () { d3.select(this).attr('stroke-dasharray', null); });
+        .on('end', function () { d3.select(this).attr('stroke-dasharray', null).attr('marker-end', 'url(#retArr)'); });
     };
-    s.exit = () => { nodes.interrupt(); edges.interrupt(); };
+    s.exit = () => { nodes.interrupt(); edges.interrupt().attr('stroke-dasharray', null).attr('stroke-dashoffset', 0).attr('marker-end', 'url(#retArr)'); };
   }
 
   /* ---------- Scene: the DSA Assistant app and ORDA ---------- */
@@ -606,8 +605,62 @@
     s.exit = () => { code.interrupt(); parts.forEach(p => p.interrupt()); arr.interrupt(); };
   }
 
-  /* ---------- Scene: blank (text-only steps) ---------- */
-  { const s = make('blank'); s.title = ''; }
+  /* ---------- Scene: platform data catalogues and DSAR schemas ---------- */
+  {
+    const s = make('cats'), g = s.g;
+    const ttl = title(g, 'DSA data catalogues');
+    // Catalogue view: screenshots of the platforms' own DSA catalogue pages (captured 30 Nov 2026)
+    const cv = g.append('g');
+    const plats = [
+      { k: 'Meta', img: 'meta', url: 'transparency.meta.com', notes: ['One DSA paragraph at the end of a general research page', 'No data fields or structure listed', 'Recommends its own virtual cleanrooms'] },
+      { k: 'Google', img: 'google', url: 'transparency.google', notes: ['One prose paragraph per service', 'Structure left to public API documentation', 'Access modalities on a separate tab'] },
+      { k: 'X', img: 'x', url: 'help.x.com', notes: ['A table of six data categories', 'Structure described as public X API objects', 'Points mostly to the X API, downloads and GitHub'] },
+    ];
+    const IW = 220, IH = 152;
+    const AS = (document.querySelector('.logos img') || { getAttribute: () => 'assets/x' }).getAttribute('src').replace(/[^/]*$/, '');
+    const cards = plats.map((p, i) => {
+      const y = 70 + i * 162, c = cv.append('g').attr('transform', `translate(30,${y})`);
+      c.append('clipPath').attr('id', 'clip-' + p.img).append('rect').attr('width', IW).attr('height', IH);
+      c.append('image').attr('href', AS + 'cat/' + p.img + '.jpg').attr('width', IW).attr('height', IH).attr('preserveAspectRatio', 'xMidYMin slice').attr('clip-path', `url(#clip-${p.img})`);
+      c.append('rect').attr('width', IW).attr('height', IH).attr('fill', 'none').attr('stroke', 'rgba(0,33,71,.45)');
+      c.append('text').attr('x', IW + 22).attr('y', 22).style('font-size', '15px').style('font-weight', 700).style('fill', C.ink).text(p.k);
+      c.append('text').attr('x', IW + 22).attr('y', 40).style('font-size', '11px').style('fill', C.muted).text(p.url);
+      p.notes.forEach((n, j) => {
+        c.append('rect').attr('x', IW + 22).attr('y', 58 + j * 26).attr('width', 6).attr('height', 6).attr('fill', j ? C.pink : C.aqua);
+        c.append('text').attr('class', 'chk').attr('x', IW + 36).attr('y', 65 + j * 26).style('font-size', '12px').style('fill', C.ink).text(n);
+      });
+      return c;
+    });
+    // DSAR schema drift, from the Uber audit (FAccT 2025, §3.2 and §4.3)
+    const uv = g.append('g').attr('opacity', 0);
+    uv.append('text').attr('x', 30).attr('y', 92).style('font-size', '13px').style('fill', C.ink).text('One Uber data request: 40–45 files, around 35 of them CSVs');
+    const tbl = (x, label, sub, rows) => {
+      const t = uv.append('g').attr('transform', `translate(${x},120)`);
+      t.append('text').attr('y', 0).style('font-size', '13px').style('font-weight', 700).style('fill', C.ink).text(label);
+      t.append('text').attr('y', 16).attr('class', 'lbl-s').text(sub);
+      const rs = t.selectAll('g.r').data(rows).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${34 + i * 34})`);
+      rs.append('rect').attr('width', 260).attr('height', 28).attr('fill', d => (d.f ? 'rgba(230,0,126,.15)' : C.panel)).attr('stroke', d => (d.f ? C.pink : 'rgba(0,33,71,.35)'));
+      rs.append('text').attr('x', 10).attr('y', 18).style('font-size', '12px').style('fill', d => (d.dead ? 'rgba(0,33,71,.4)' : C.ink)).text(d => d.k);
+      rs.filter(d => d.note).append('text').attr('x', 250).attr('y', 18).attr('text-anchor', 'end').style('font-size', '10.5px').style('fill', C.pink).text(d => d.note);
+      rs.filter(d => d.dead).append('line').attr('x1', 8).attr('x2', 120).attr('y1', 14).attr('y2', 14).attr('stroke', C.pink).attr('stroke-width', 2);
+      return t;
+    };
+    const before = tbl(30, 'Before Feb 2022', 'Trips.csv / Payments.csv', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission' }]);
+    const after = tbl(340, 'After Feb 2022', 'same files, same platform', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare', f: 1, note: 'no longer the customer fare' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission', f: 1, dead: 1, note: 'removed' }]);
+    uv.append('text').attr('x', 30).attr('y', 340).style('font-size', '12.5px').style('fill', 'rgba(0,33,71,.75)').text('No unique trip ID links the tables, so payments had to be matched to trips by timestamp.');
+    s.enter = mode => {
+      if (mode === 'catalogues') {
+        ttl.text('What Meta, Google and X publish as DSA data catalogues');
+        fade(uv, 0, 200); fade(cv, 1, 300);
+        cards.forEach((c, i) => c.attr('opacity', 0).attr('transform', `translate(50,${70 + i * 162})`).transition().delay(D(i * 250)).duration(D(600)).attr('opacity', 1).attr('transform', `translate(30,${70 + i * 162})`));
+        cv.selectAll('text.chk').attr('opacity', 0).transition().delay((d, j) => D(900 + j * 60)).duration(D(200)).attr('opacity', 1);
+      } else {
+        ttl.text('The same platform, a different schema');
+        fade(cv, 0, 200); fade(uv, 1, 400, 150);
+        after.selectAll('g.r').attr('opacity', 0.2).transition().delay((d, i) => D(500 + i * 160)).duration(D(300)).attr('opacity', 1);
+      }
+    };
+  }
 
   /* ---------- Scene: ORDA class map ---------- */
   {

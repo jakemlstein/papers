@@ -296,7 +296,7 @@
       <p>We call this the <b>interoperability gap</b>.</p>
       <p class="ref">Stein, J., Simperl, E., Seiling, L.K., Palmieri, A. &amp; Shadbolt, N. Using Legal Knowledge Graphs and GenAI to Facilitate Research Data Access. Preprint submitted to the <i>Journal of Web Semantics</i>.</p>
     </div></div>
-    <div class="step" data-scene="blank"><div class="txt">
+    <div class="step" data-scene="cats" data-mode="catalogues"><div class="txt">
       <h2>Required, but uneven</h2>
       <p>The Delegated Act requires platforms to describe their data assets, structure and metadata, and how they can be accessed. Meta adds one paragraph to a general research page. Google describes each service in a short block of prose. X offers a table, but its data structure is largely the public X API. None lists fields in a form that can be compared across platforms.</p>
       <p>Researchers are left guessing what exists, and incomplete catalogues are already recognised as a major obstacle.</p>
@@ -307,7 +307,7 @@
       <p>Platforms can rewrite these pages at any time, without a changelog. GESIS's DSA Data Catalogue Monitor snapshots the catalogues of 25 platforms on a fixed schedule and records every change.</p>
       <p><a class="btn" href="https://platform-transparency.gesis.org/monitor" target="_blank" rel="noopener">GESIS Data Catalogue Monitor ↗</a></p>
     </div></div>
-    <div class="step" data-scene="blank"><div class="txt">
+    <div class="step" data-scene="cats" data-mode="uber"><div class="txt">
       <h2>Schemas that shift underneath you</h2>
       <p>In prior research we have seen what happens when the law requires machine-readable data, but schemas are not enforced. Our audit of Uber's pay was built on drivers' own data requests. Each response arrived as 40 to 45 loosely documented files, and in February 2022 the meaning of key fields changed: the "original fare" stopped being the customer's fare, and commission charges disappeared from the payments file.</p>
       <p>Without a stable, shared description of the data, longitudinal research becomes impossible.</p>
@@ -388,7 +388,6 @@
       <h2>Answers grounded in the law</h2>
       <p>Behind the question box, a retriever ranks clauses of the DSA and Delegated Act three ways: keyword search, clause embeddings, and entity embeddings traced back to the clauses they came from. A law classifier weights the act most relevant to the question.</p>
       <p>Reciprocal rank fusion merges the lists, and a language model answers from the top clauses plus any matching recitals, citing the exact text it relies on.</p>
-      <p class="note">Redrawn from Figure 4 of the paper.</p>
     </div></div>
     <div class="step" data-scene="app" data-mode="rdf"><div class="txt">
       <h2>Every answer becomes data</h2>
