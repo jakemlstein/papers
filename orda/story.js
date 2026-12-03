@@ -722,7 +722,7 @@
       ttl.text(mode === 'dsc' ? 'What a Digital Services Coordinator could see' : 'What a platform operator could see');
       lh.text(v.h); ls.text(""); rh.text(v.rh);
       rows.selectAll('*').remove(); graph.selectAll('*').remove();
-      const rr = rows.selectAll('g').data(v.r).join('g').attr('transform', (d, i) => `translate(36,${160 + i * 48})`).attr('opacity', 0);
+      const rr = rows.selectAll('g').data(v.r).join('g').attr('transform', (d, i) => `translate(36,${140 + i * 48})`).attr('opacity', 0);
       rr.append('rect').attr('width', 298).attr('height', 40).attr('rx', 5).attr('fill', '#fff').attr('stroke', '#d6deea');
       rr.append('text').attr('x', 30).attr('y', 17).style('font-size', '12px').style('fill', DARK).text(d => d[0]);
       rr.append('text').attr('x', 30).attr('y', 32).style('font-size', '10.5px').style('fill', '#6b7a90').text(d => d[1]);
