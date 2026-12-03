@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDA Explainer (draft)</title>
+<meta name="description" content="How a shared data standard could make research data access requests under the EU Digital Services Act checkable, comparable and harder to ignore.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;1,400;1,500;1,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Oxford brand palette */
+    --oxblue:#002147; --deep:#001c3d; --wash:#193658;
+    --ink:#ffffff; --dim:rgba(255,255,255,.62); --faint:rgba(255,255,255,.42);
+    --driver:#00AAB4; --uber:#E6007E; --standby:#E2C044; --enroute:#789E9E;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.65 Montserrat,'Proxima Nova',system-ui,sans-serif;counter-reset:step}
+  a{color:var(--driver)}
+  ::selection{background:var(--uber);color:#fff}
+  .skip{position:absolute;left:-999px;top:0;background:#fff;color:var(--oxblue);padding:8px 12px;z-index:99;font-family:var(--mono)}
+  .skip:focus{left:8px}
+
+  /* Hero */
+  .hero{min-height:100vh;display:grid;place-items:center;text-align:center;padding:48px 20px;position:relative;overflow:hidden;background:var(--oxblue);
+    background-image:linear-gradient(var(--wash) 1px,transparent 1px),linear-gradient(90deg,var(--wash) 1px,transparent 1px);background-size:48px 48px;background-position:center}
+  .hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,33,71,.2) 0,var(--oxblue) 75%);pointer-events:none}
+  .hero>div{position:relative;z-index:1}
+  .logos{display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,48px);flex-wrap:wrap;margin-bottom:64px}
+  .logos img{height:clamp(52px,7vw,84px);width:auto;display:block}
+  .logos .oms{height:clamp(62px,8.5vw,100px)} .logos .wie{height:clamp(26px,3.6vw,38px)}
+  .hero h1{font-weight:800;font-style:italic;font-size:clamp(36px,6.6vw,84px);line-height:1;letter-spacing:-.01em;margin:0 auto .3em;max-width:15ch;text-transform:uppercase}
+  .hero h1 .q{color:var(--uber)}
+  .hero .subtitle{font-size:clamp(18px,2.3vw,26px);font-weight:400;font-style:italic;max-width:30ch;margin:0 auto;color:var(--dim)}
+  .hero .meta{margin-top:36px;font-size:14px;color:var(--dim)}
+  .hero .meta b{color:#fff;font-weight:700}
+  .hero .byline{display:block;margin-top:14px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .hero .meta small{display:block;margin-top:4px;color:var(--faint);font-size:12px}
+  .ticker{margin:40px auto 0;display:inline-flex;gap:0;border:1px solid var(--wash);font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;background:rgba(0,28,61,.7)}
+  .ticker span{padding:10px 16px;border-right:1px solid var(--wash)} .ticker span:last-child{border-right:0}
+  .ticker b{color:#fff;font-weight:500} .ticker span{color:var(--faint)}
+  .scrollcue{margin-top:40px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);animation:blink 1.6s steps(2,start) infinite}
+  @keyframes blink{to{visibility:hidden}}
+
+  /* Scrolly */
+  .scrolly{position:relative;display:flex;gap:3rem;max-width:1240px;margin:0 auto;padding:0 24px}
+  .graphic{position:sticky;top:0;height:100vh;flex:1 1 58%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;margin:0}
+  #vizTitle{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#fff;margin:0 0 10px;min-height:1.4em;letter-spacing:0}
+  .graphic svg{width:100%;max-height:82vh;background:var(--oxblue);border:1px solid var(--wash);color:rgba(185,214,242,.7);
+    background-image:linear-gradient(rgba(25,54,88,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(25,54,88,.55) 1px,transparent 1px);background-size:32px 32px}
+  .steps{flex:1 1 42%;position:relative;z-index:2}
+  .step{min-height:90vh;display:flex;align-items:center;counter-increment:step}
+  .step .txt{opacity:.22;transition:opacity .4s;max-width:30em}
+  .step.is-active .txt{opacity:1}
+  .step:last-child{min-height:100vh}
+  .txt h2{font-weight:800;font-style:italic;text-transform:uppercase;font-size:28px;line-height:1.08;margin:0 0 .5em;letter-spacing:-.005em}
+  .txt p{margin:.55em 0}
+  .big{font-weight:800;font-size:1.3em;font-family:var(--mono);letter-spacing:-.02em}
+  .tag{display:inline-block;padding:0 .4em;color:#fff;font-weight:700;font-size:.88em;font-family:var(--mono)}
+  .t-driver{background:var(--driver);color:var(--oxblue)} .t-uber{background:var(--uber)} .t-standby{background:var(--standby);color:var(--oxblue)} .t-enroute{background:var(--enroute);color:var(--oxblue)}
+  .note{font-size:12px;color:var(--faint);font-family:var(--mono)}
+  .src{margin-top:20px!important;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  blockquote{margin:22px 0 0;padding:0 0 0 16px;border-left:2px solid var(--wash);color:var(--dim);font-style:italic;font-size:15px;line-height:1.55}
+  blockquote cite{display:block;margin-top:8px;font-style:normal;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  blockquote .who{color:var(--standby)}
+  .log{list-style:none;padding:0;margin:14px 0 0;font-family:var(--mono);font-size:12px;line-height:1.5;border-top:1px solid var(--wash)}
+  .log li{padding:6px 0;border-bottom:1px solid var(--wash);color:var(--dim)}
+  .log b{display:inline-block;width:5.5em;color:var(--uber);font-weight:500}
+  .log i{font-style:normal;color:var(--driver)}
+  .ref{margin-top:22px!important;padding-left:16px;border-left:2px solid var(--wash);font-family:var(--mono);font-size:11px;line-height:1.6;letter-spacing:.04em;color:var(--faint)}
+  .ref::before{content:none}
+
+  /* SVG text */
+  svg text{font-family:Arial,Helvetica,sans-serif!important;fill:#fff}
+  .lbl{font-size:15px} .lbl-s{font-size:12px;fill:rgba(255,255,255,.5);font-family:Arial,Helvetica,sans-serif} .num{font-weight:700;font-family:Arial,Helvetica,sans-serif}
+  .scene{opacity:0;pointer-events:none;transition:opacity .5s}
+  .scene.on{opacity:1}
+
+  /* Chapter breaks */
+  .chapter{min-height:85vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:12vh 24px;position:relative}
+  .chapter::before{content:"";position:absolute;left:50%;top:0;height:9vh;border-left:1px solid var(--wash)}
+  .chap-in{max-width:900px;opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}
+  .chapter.in .chap-in{opacity:1;transform:none}
+  .chap-k{display:inline-block;font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:var(--uber);border:1px solid var(--uber);padding:4px 10px;margin-bottom:22px}
+  .chapter h2{font-weight:800;font-style:italic;text-transform:uppercase;font-size:clamp(28px,4.2vw,54px);line-height:1;letter-spacing:-.01em;margin:0 0 18px}
+  .chap-dek{font-size:17px;line-height:1.7;color:var(--dim);margin:0 auto;max-width:640px}
+
+  /* Outro */
+  .outro{max-width:820px;margin:0 auto;padding:0 24px 120px}
+  .outro h2,.outro h3{font-weight:800;font-style:italic;text-transform:uppercase;line-height:1.05}
+  .outro h2{font-size:40px} .outro h3{font-size:24px;margin-top:0}
+  .asks{margin:20px 0 32px;border-top:1px solid var(--wash)}
+  .ask{display:grid;grid-template-columns:minmax(180px,34%) 1fr;gap:24px;padding:16px 0;border-bottom:1px solid var(--wash);font-size:15px;color:var(--dim)}
+  .ask b{color:#fff;font-family:var(--mono);font-weight:500;text-transform:uppercase;font-size:13px;letter-spacing:.06em;padding-top:2px}
+  @media (max-width:600px){.ask{grid-template-columns:1fr;gap:4px}}
+  .btn{display:inline-block;background:#fff;color:var(--oxblue);text-decoration:none;padding:12px 18px;margin:6px 8px 6px 0;font-weight:500;font-family:var(--mono);font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+  .btn.alt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+  .btn:hover{background:var(--uber);color:#fff;border-color:var(--uber)}
+  footer{font-size:13px;color:var(--faint);border-top:1px solid var(--wash);padding-top:20px;margin-top:48px}
+
+  @media (max-width:820px){
+    .scrolly{display:block;padding:0 12px}
+    .graphic{height:58vh;top:0;padding-top:8px}
+    .steps{margin-top:-18vh}
+    .step{min-height:95vh;align-items:flex-end;padding-bottom:4vh}
+    .step .txt{opacity:1;background:linear-gradient(to bottom,rgba(0,28,61,0),var(--deep) 18px);padding:28px 4px 8px}
+    .ticker{flex-direction:column} .ticker span{border-right:0;border-bottom:1px solid var(--wash)} .ticker span:last-child{border-bottom:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .chap-in{opacity:1!important;transform:none!important}
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
+  .hero h1.plain{max-width:20ch;font-size:clamp(32px,5.4vw,68px)}
+  .term{font-family:var(--mono);font-size:.86em;color:var(--standby)}
+
+  /* ---- Light theme ---- */
+  :root{--deep:#F4F6FA; --wash:#D5DEEA; --ink:#002147; --dim:rgba(0,33,71,.72); --faint:rgba(0,33,71,.52)}
+  body{background:var(--deep);color:var(--ink)}
+  .hero{background:var(--deep);background-image:linear-gradient(var(--wash) 1px,transparent 1px),linear-gradient(90deg,var(--wash) 1px,transparent 1px)}
+  .hero::after{background:radial-gradient(ellipse at center,rgba(244,246,250,.35) 0,var(--deep) 75%)}
+  .hero .meta b{color:var(--ink)}
+  .logos img{height:clamp(44px,6vw,72px)} .logos .oms{height:clamp(56px,7.5vw,88px)} .logos .odi{height:clamp(26px,3.4vw,40px)} .logos .dsa40{height:clamp(30px,4vw,46px)}
+  #vizTitle{color:var(--ink);display:none}
+  .graphic{z-index:1}
+  .graphic svg{background:#fff;border:1px solid var(--wash);border-radius:6px;box-shadow:0 10px 30px rgba(0,33,71,.10);
+    background-image:linear-gradient(rgba(0,33,71,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,33,71,.045) 1px,transparent 1px);background-size:32px 32px}
+  svg text{fill:var(--ink)}
+  .lbl-s{fill:rgba(0,33,71,.55)}
+  .step .txt{opacity:1;background:#fff;border:1px solid var(--wash);border-radius:6px;padding:22px 26px;box-shadow:0 10px 30px rgba(0,33,71,.08)}
+  .step .txt>*{opacity:.3;transition:opacity .4s}
+  .step.is-active .txt>*{opacity:1}
+  .ask b{color:var(--ink)}
+  .btn{background:var(--ink);color:#fff}
+  .btn.alt{color:var(--ink);border-color:rgba(0,33,71,.4)}
+  .chap-in{position:relative;z-index:1}
+  /* Large background titles that scroll behind cards */
+  .scrolly{overflow:clip}
+  .bgt{position:absolute;left:0;right:0;top:0;z-index:0;pointer-events:none;font-weight:800;font-style:italic;text-transform:uppercase;
+    font-size:clamp(34px,8.5vw,125px);line-height:.9;letter-spacing:-.02em;color:rgba(0,33,71,.075);padding:0 3vw;will-change:transform}
+  @media (max-width:820px){.step .txt{background:#fff}}
+
+  /* ---- Pudding-style refinements ---- */
+  :root{--deep:#FCFAF7; --wash:#E4E0D8; --ink:#14213D; --dim:rgba(20,33,61,.78); --faint:rgba(20,33,61,.55)}
+  body{background:var(--deep);color:var(--ink)}
+  .hero{background:var(--deep);background-image:none}
+  .hero::after{display:none}
+  .step .txt{font-family:Montserrat,system-ui,sans-serif;font-size:16.5px;line-height:1.6;border-radius:0;border:1px solid rgba(20,33,61,.22);box-shadow:0 3px 10px rgba(20,33,61,.08);padding:20px 24px;max-width:28em}
+  .step .txt h2{font-family:Montserrat,system-ui,sans-serif;font-size:22px;margin-bottom:.45em}
+  .step .txt .ref,.step .txt .note,.step .txt .tag,.step .txt .term{font-family:var(--mono)}
+  .chap-dek{font-family:Montserrat,system-ui,sans-serif;font-size:19px;line-height:1.6}
+  .graphic svg{border-radius:0;border:1px solid rgba(20,33,61,.18);box-shadow:0 3px 12px rgba(20,33,61,.07);background-image:none;background-color:#fff}
+  .chapter::before{border-left-color:rgba(20,33,61,.2)}
+  .bgt{color:rgba(20,33,61,.07)}
+  .outro{font-family:Montserrat,system-ui,sans-serif}
+  .outro h3,.ask b{font-family:Montserrat,system-ui,sans-serif}
+
+  /* Hero: logos stacked vertically beside the title */
+  .hero>div{display:grid;grid-template-columns:auto 1fr;column-gap:clamp(32px,5vw,72px);align-items:center;text-align:left;max-width:1200px;width:100%}
+  .hero .logos{grid-column:1;grid-row:1/3;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:28px;margin:0;padding-right:clamp(32px,5vw,72px);border-right:1px solid rgba(20,33,61,.18)}
+  .hero h1.plain{grid-column:2;margin:0 0 .3em;align-self:end}
+  .hero .meta{grid-column:2;align-self:start;margin-top:12px}
+  .hero .scrollcue{grid-column:1/-1;text-align:center}
+  @media (max-width:820px){
+    .hero>div{display:block;text-align:center}
+    .hero .logos{flex-direction:row;flex-wrap:wrap;border-right:0;padding-right:0;margin-bottom:48px}
+    .hero h1.plain{margin:0 auto .3em}
+  }
+  /* ---- Colourful, off-centre layout; graphics float on the page ---- */
+  body{transition:background-color .9s ease}
+  .scrolly{max-width:none;padding:0 4vw;gap:4vw}
+  .graphic{flex:1 1 64%}
+  .steps{flex:0 1 32%;max-width:460px}
+  .graphic svg{background:transparent!important;border:0!important;box-shadow:none!important;max-height:86vh}
+  #vizTitle{font-size:11pt;font-weight:700;letter-spacing:.02em}
+  .chapter{text-align:left;justify-content:flex-start;padding:16vh 6vw}
+  .chapter::before{left:6vw}
+  .chap-in{max-width:980px}
+  .chapter h2{font-size:clamp(40px,6.4vw,96px)}
+  .chap-dek{margin:0;max-width:680px}
+  .chap-k{color:#fff;background:var(--uber);border-color:var(--uber)}
+  .step .txt{border:0;box-shadow:0 6px 24px rgba(20,33,61,.10)}
+  .step:nth-child(odd) .txt{border-top:5px solid var(--driver)}
+  .step:nth-child(even) .txt{border-top:5px solid var(--uber)}
+  .bgt{color:rgba(20,33,61,.08)}
+  .outro{max-width:980px;margin:0 0 0 6vw}
+  @media (max-width:820px){.scrolly{padding:0 12px}.steps{max-width:none}.chapter{padding-left:20px;padding-right:20px}.outro{margin:0 auto}}
+
+  /* Floating background titles replace section titles */
+  .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .chap-wrap{position:relative;overflow:clip}
+  .scrolly{overflow:visible}
+  .chap-wrap>.chapter,.chap-wrap>.scrolly{position:relative;z-index:1}
+  .bgt{position:absolute;left:0;right:0;top:0;z-index:0;color:rgba(20,33,61,.16);font-size:clamp(34px,8.5vw,125px);line-height:.88;padding:0 5vw;max-width:14ch;box-sizing:content-box}
+  .chapter{min-height:100vh;align-items:flex-end;padding:0 6vw 14vh}
+  .chapter::before{display:none}
+  /* Plain definitions under a step card (no card background) */
+  .step:has(.defs){flex-direction:column;justify-content:center;align-items:flex-start}
+  .defs{max-width:28em;margin:22px 0 0;padding:0 4px;font-family:Montserrat,system-ui,sans-serif;font-size:15.5px;line-height:1.5;color:var(--dim);opacity:.3;transition:opacity .4s}
+  .step.is-active .defs{opacity:1}
+  .defs dt{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.06em;color:var(--uber);margin-top:10px}
+  .defs dd{margin:2px 0 0}
+  .defs b{color:var(--ink);font-weight:600}
+  @media (max-width:820px){.step:has(.defs){justify-content:flex-end}}
+  /* Chapter intros: centred, larger */
+  .chapter{justify-content:center;text-align:center}
+  .chap-dek{margin:0 auto;max-width:860px;font-size:clamp(21px,1.9vw,27px);line-height:1.55}
+  .chapter .chap-in{width:100%;max-width:none}
+  .chapter .chap-k{display:table;margin:0 0 22px}
+  /* Linked sources under a step card: plain text, no card */
+  .step:has(.txt.aside){flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+  .step .txt.aside{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;max-width:28em;font-size:14px;line-height:1.5;color:var(--dim)}
+  .step .txt.aside h3{font-family:var(--mono);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin:0 0 .4em;color:var(--uber)}
+  .step .txt.aside p{margin:0 0 .6em}
+  .step .txt.aside .btn{font-size:12px;padding:8px 12px;margin:4px 0 0}
+</style>
+</head>
+<body>
+<a class="skip" href="#summary">Skip the animation and read the summary</a>
+
+<header class="hero" data-bg="#FCFAF7">
+  <div>
+    <div class="logos" role="list" aria-label="Partners">
+      <img role="listitem" src="../assets/oxford-cs.png" alt="University of Oxford Department of Computer Science">
+      <img role="listitem" class="oms" src="../assets/oms-dark.png" alt="Oxford Martin School">
+      <img role="listitem" class="odi" src="../assets/odi.png" alt="Open Data Institute">
+      <img role="listitem" class="dsa40" src="../assets/dsa40.png" alt="DSA40 Data Access Collaboratory">
+    </div>
+    <h1 class="plain">ORDA: An Ontology for Research Data Access</h1>
+    <div class="meta"><b>Jake Stein</b>, Elena Simperl, LK Seiling, Alice Palmieri &amp; Nigel Shadbolt<small>Based on: "Using Legal Knowledge Graphs and GenAI to Facilitate Research Data Access" and <a href="https://theodi.org/insights/reports/missing-infrastructure-semantic-data-for-effective-scrutiny-of-online-platforms/" target="_blank" rel="noopener">"Missing infrastructure: semantic data for effective scrutiny of online platforms"</a> (Open Data Institute)</small></div>
+    <div class="scrollcue" aria-hidden="true">▼ Scroll</div>
+  </div>
+</header>
+
+<main>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">Backstory</div>
+<section class="chapter" data-bg="#FDEFE3" aria-label="Backstory">
+  <div class="chap-in">
+    <h2 class="sr-only">Backstory</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#FDEFE3" aria-label="Backstory">
+  <figure class="graphic" aria-hidden="true">
+    <figcaption id="vizTitle"></figcaption>
+    <svg id="viz" viewBox="0 0 640 560" role="img"></svg>
+  </figure>
+  <div class="steps">
+    <div class="step" data-scene="apis" data-mode="open"><div class="txt">
+      <h2>The golden age of web research</h2>
+      <p>Until 2023, platforms offered free academic APIs. Twitter and Reddit data in particular became cornerstones of computational social science.</p>
+    </div></div>
+    <div class="step" data-scene="apis" data-mode="closed"><div class="txt">
+      <h2>The research APIs closed</h2>
+      <p>GenAI's thirst for data changed that. Now if you want data over an API, it is costly: too costly for academic research. As a result, researchers can no longer perform their duty of surfacing risks and harms online.</p>
+      <p>Since those APIs shut, researchers have been left with imperfect workarounds: asking users to donate their data, or scraping sites against the platforms' terms of service.</p>
+      <p class="ref">Bruns, A. (2021). After the 'APIcalypse': social media platforms and their fight against critical scholarly research. In <i>Disinformation and Data Lockdown on Social Platforms</i>, Routledge. <a href="https://doi.org/10.4324/9781003206972-2" target="_blank" rel="noopener">doi:10.4324/9781003206972-2</a></p>
+    </div></div>
+    <div class="step" data-scene="dsa" data-mode="routes"><div class="txt">
+      <h2>A new legal right to data</h2>
+      <p>The EU recognised the gap this left, and enacted a law to help researchers keep platforms accountable and protect its citizens from systemic risks.</p>
+      <p>Platforms with more than 45 million monthly EU users must give researchers access to data. Publicly accessible data is requested under <span class="tag t-driver">Art. 40(12)</span>; non-public data under <span class="tag t-uber">Art. 40(4)</span>, through a national Digital Services Coordinator (DSC) that first vets the researcher.</p>
+    </div>
+    <dl class="defs">
+      <dt>VLOP</dt><dd><b>Very Large Online Platform.</b> An online platform with more than 45 million average monthly active users in the EU, designated by the European Commission.</dd>
+      <dt>VLOSE</dt><dd><b>Very Large Online Search Engine.</b> A search engine above the same 45 million user threshold, also designated by the Commission.</dd>
+      <dt>DSC</dt><dd><b>Digital Services Coordinator.</b> The national authority in each EU member state that enforces the DSA and vets researchers' Art. 40(4) applications.</dd>
+    </dl></div>
+    <div class="step" data-scene="time"><div class="txt">
+      <h2>The law is in force, but no data has arrived</h2>
+      <p>Access to non-public data under <span class="tag t-uber">Art. 40(4)</span> was not in force until the Commission adopted its Delegated Act and opened a data access portal in October 2025, more than a year after the DSA became fully applicable.</p>
+    </div>
+    <div class="txt aside">
+      <h3>Tracking applications</h3>
+      <p>The DSA40 Data Access Collaboratory follows how access works in practice. Its Data Access Tracker collects applications that researchers register, so the success rate of requests can be made public, and it offers guidance, Q&amp;As and a community of researchers working on Article 40.</p>
+      <p><a class="btn" href="https://dsa40collaboratory.eu" target="_blank" rel="noopener">DSA40 Data Access Tracker ↗</a></p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">The problem</div>
+<section class="chapter" data-bg="#E3F4F5" aria-label="The problem">
+  <div class="chap-in">
+    <h2 class="sr-only">The problem</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#E3F4F5" aria-label="The problem">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="gap" data-mode="interop"><div class="txt">
+      <h2>No shared language</h2>
+      <p>Each party keeps its own records: application forms, regulator portals, platform data catalogues. None of them are documented in a common, machine-readable format.</p>
+      <p>We call this the <b>interoperability gap</b>.</p>
+      <p class="ref">Stein, J., Simperl, E., Seiling, L.K., Palmieri, A. &amp; Shadbolt, N. Using Legal Knowledge Graphs and GenAI to Facilitate Research Data Access. Preprint submitted to the <i>Journal of Web Semantics</i>.</p>
+    </div></div>
+    <div class="step" data-scene="blank"><div class="txt">
+      <h2>Required, but uneven</h2>
+      <p>The Delegated Act requires platforms to describe their data assets, structure and metadata, and how they can be accessed. Meta adds one paragraph to a general research page. Google describes each service in a short block of prose. X offers a table, but its data structure is largely the public X API. None lists fields in a form that can be compared across platforms.</p>
+      <p>Researchers are left guessing what exists, and incomplete catalogues are already recognised as a major obstacle.</p>
+      <p class="ref">Seiling et al. (2025). Data Access for Researchers under the Digital Services Act: From Policy to Practice. Weizenbaum Policy Paper 14.</p>
+    </div>
+    <div class="txt aside">
+      <h3>Tracking the catalogues</h3>
+      <p>Platforms can rewrite these pages at any time, without a changelog. GESIS's DSA Data Catalogue Monitor snapshots the catalogues of 25 platforms on a fixed schedule and records every change.</p>
+      <p><a class="btn" href="https://platform-transparency.gesis.org/monitor" target="_blank" rel="noopener">GESIS Data Catalogue Monitor ↗</a></p>
+    </div></div>
+    <div class="step" data-scene="blank"><div class="txt">
+      <h2>Schemas that shift underneath you</h2>
+      <p>In prior research we have seen what happens when the law requires machine-readable data, but schemas are not enforced. Our audit of Uber's pay was built on drivers' own data requests. Each response arrived as 40 to 45 loosely documented files, and in February 2022 the meaning of key fields changed: the "original fare" stopped being the customer's fare, and commission charges disappeared from the payments file.</p>
+      <p>Without a stable, shared description of the data, longitudinal research becomes impossible.</p>
+      <p class="ref">Binns, R., Stein, J., Datta, S., Van Kleek, M. &amp; Shadbolt, N. (2025). Not Even Nice Work If You Can Get It: A Longitudinal Study of Uber's Algorithmic Pay and Pricing. FAccT '25, Athens. <a href="https://doi.org/10.1145/3715275.3732099" target="_blank" rel="noopener">doi:10.1145/3715275.3732099</a></p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">Ontology for Research Data Access: ORDA</div>
+<section class="chapter" data-bg="#F1E9F8" aria-label="Ontology for Research Data Access: ORDA">
+  <div class="chap-in">
+    <h2 class="sr-only">Ontology for Research Data Access: ORDA</h2>
+    <p class="chap-dek">One standard that researchers, regulators and platforms can agree on, so that every step of a request, from the first draft to the data that comes back, can be recorded, linked and checked <b>automatically</b>.</p>
+  </div>
+</section>
+<section class="scrolly" data-bg="#F1E9F8" aria-label="Ontology for Research Data Access: ORDA">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="life" data-mode="draft"><div class="txt">
+      <h2>Drafting, with references</h2>
+      <p>As the researcher drafts, every answer is stored with the DSA and Delegated Act provisions the assistant cited for it. The legal basis travels with the application instead of living in a separate chat log.</p>
+    </div></div>
+    <div class="step" data-scene="life" data-mode="check"><div class="txt">
+      <h2>A completeness check by the researcher</h2>
+      <p>Before submitting, the researcher runs the same SHACL shapes a regulator would. The resulting report is saved into the record, so a DSC can see which version was checked and that it passed.</p>
+    </div></div>
+    <div class="step" data-scene="life" data-mode="dsc"><div class="txt">
+      <h2>Evaluation by the DSC</h2>
+      <p>The Digital Services Coordinator of establishment records its assessment against the same request: a dated status event and, if the application succeeds, a reasoned request issued to the platform. Approval, amendment requests, mediation or rejection all become linked, queryable facts.</p>
+    </div>
+    <dl class="defs">
+      <dt>DSC</dt><dd><b>Digital Services Coordinator.</b> The national authority in each EU member state that enforces the DSA. For Art. 40(4) requests, the DSC where the platform is established vets the researcher and decides whether to send a reasoned request to the platform.</dd>
+    </dl></div>
+    <div class="step" data-scene="life" data-mode="fulfil"><div class="txt">
+      <h2>Fulfilment by the platform</h2>
+      <p>The platform records that it provided the data, as a status event on the request, and describes what it delivered: a DCAT distribution linked to the request and to its catalogue entry, with the security measures used to access it.</p>
+    </div></div>
+    <div class="step" data-scene="life" data-mode="verify"><div class="txt">
+      <h2>Verifying the data against the request</h2>
+      <p>When the data arrives, the researcher validates the delivery against the fields named in the original application. Anything requested but missing is flagged with a reason, giving all three parties the same evidence if access falls short.</p>
+      <p class="note">Status events, reasoned requests and distributions are ORDA terms. The two validation reports use SHACL alongside ORDA, a proposed extension; the ex:, dsa: and da: names are illustrative.</p>
+    </div></div>
+    <div class="step" data-scene="onto"><div class="txt">
+      <h2>Built from existing standards</h2>
+      <p>At ORDA's centre is the data access request. Requests and research projects are processes, and platforms are legal entities, as defined in the Data Privacy Vocabulary (DPV); researchers are people. The data requested is a DCAT distribution, with fields described in ActivityStreams 2.0, and funding and affiliation come from FRAPO.</p>
+      <p>Two researchers modelled the application process independently from the text of the law, then merged their models in a workshop. The result was checked for consistency with a reasoner.</p>
+    </div></div>
+    <div class="step" data-scene="croi"><div class="txt">
+      <h2>Learning from existing data standards</h2>
+      <p>In 2024, MLCommons released Croissant, a shared metadata format for machine learning datasets. Built on schema.org, it describes a dataset down to its individual fields and types, so tools can find, check and load data automatically.</p>
+      <p>Google and Meta were among its developers, and Hugging Face, Kaggle and OpenML publish it for the datasets they host. The same companies that answer the DSA with prose already help maintain a field-level, machine-readable standard.</p>
+      <p class="ref">Akhtar et al. (2024). Croissant: A Metadata Format for ML-Ready Datasets. NeurIPS Datasets and Benchmarks Track.</p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">The DSA Assistant</div>
+<section class="chapter" data-bg="#E6EFFB" aria-label="The DSA Assistant">
+  <div class="chap-in">
+    <h2 class="sr-only">The DSA Assistant</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#E6EFFB" aria-label="The DSA Assistant">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="pipe"><div class="txt">
+      <h2>The system, end to end</h2>
+      <p>A researcher starts with a question and the data they need. The assistant answers legal questions from a graph of the DSA and its Delegated Act, drafts the application, and records every answer as ORDA data.</p>
+      <p>Because the application is structured, it can be checked automatically before it is submitted.</p>
+    </div></div>
+    <div class="step" data-scene="app" data-mode="wizard"><div class="txt">
+      <h2>An application, step by step</h2>
+      <p>The app mirrors the distinctions the DSA makes. It starts by asking who you are, then routes you to the form and requirements that apply to you.</p>
+    </div></div>
+    <div class="step" data-scene="ret" data-mode="rrf"><div class="txt">
+      <h2>Answers grounded in the law</h2>
+      <p>Behind the question box, a retriever ranks clauses of the DSA and Delegated Act three ways: keyword search, clause embeddings, and entity embeddings traced back to the clauses they came from. A law classifier weights the act most relevant to the question.</p>
+      <p>Reciprocal rank fusion merges the lists, and a language model answers from the top clauses plus any matching recitals, citing the exact text it relies on.</p>
+      <p class="note">Redrawn from Figure 4 of the paper.</p>
+    </div></div>
+    <div class="step" data-scene="app" data-mode="rdf"><div class="txt">
+      <h2>Every answer becomes data</h2>
+      <p>Each field writes a matching ORDA statement. Enter a research question and the app records an <span class="term">orda:ResearchQuestion</span> linked to the project with <span class="term">hasResearchQuestion</span>; add a collaborator and it records who they work for.</p>
+      <p>The output is a Turtle file: a machine-readable record of the whole application.</p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">Reviewing a Request</div>
+<section class="chapter" data-bg="#FCF4D9" aria-label="Reviewing a Request">
+  <div class="chap-in">
+    <h2 class="sr-only">Reviewing a Request</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#FCF4D9" aria-label="Reviewing a Request">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="review" data-mode="dsc"><div class="txt">
+      <h2>The regulator's view</h2>
+      <p>A Digital Services Coordinator could see each answer already linked to the legal requirement it addresses, with anything uncertain flagged for attention.</p>
+      <p>Because every application uses the same terms, the DSC could also spot related requests: other projects asking for the same dataset or studying the same systemic risk.</p>
+    </div></div>
+    <div class="step" data-scene="review" data-mode="platform"><div class="txt">
+      <h2>The platform's view</h2>
+      <p>A platform could match the requested fields against the entries in its own data catalogue automatically, and see straight away which requests touch data it has never described.</p>
+      <p>That turns a vague negotiation over "what data exists" into a specific, documented gap.</p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">Automated Checks with SHACL</div>
+<section class="chapter" data-bg="#E8F4E6" aria-label="Automated Checks with SHACL">
+  <div class="chap-in">
+    <h2 class="sr-only">Automated Checks with SHACL</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#E8F4E6" aria-label="Automated Checks with SHACL">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="shacl"><div class="txt">
+      <h2>Catching gaps before submission</h2>
+      <p>A SHACL shape states what a complete application must contain: a research question, disclosed funding, the data requested, and so on. Each rule carries a plain-language message.</p>
+      <p>Run against a draft, the validator returns a report pointing to exactly what is missing and which requirement it relates to, before a DSC has to send it back.</p>
+    </div></div>
+  </div>
+</section>
+</div>
+<div class="chap-wrap">
+  <div class="bgt" aria-hidden="true">Standards as Boundary Work</div>
+<section class="chapter" data-bg="#FBE6F0" aria-label="Standards as Boundary Work">
+  <div class="chap-in">
+    <h2 class="sr-only">Standards as Boundary Work</h2>
+  </div>
+</section>
+<section class="scrolly" data-bg="#FBE6F0" aria-label="Standards as Boundary Work">
+  <figure class="graphic" aria-hidden="true"></figure>
+  <div class="steps">
+    <div class="step" data-scene="bound" data-mode="open"><div class="txt">
+      <h2>Terms that stay open</h2>
+      <p>Phrases like "necessary and proportionate", "systemic risk" or "independent from commercial interests" are open-textured: their exact scope is not fixed by the text, and they resist being encoded directly into rules.</p>
+      <p class="ref">Guitton et al. (2024). The challenge of open-texture in law. <i>Artificial Intelligence and Law</i>.</p>
+    </div></div>
+    <div class="step" data-scene="bound" data-mode="boundary"><div class="txt">
+      <h2>Fixing meaning in practice</h2>
+      <p>When a standard gives such terms a concrete shape, it shapes how they are applied. Researchers who help write those standards, and file well-documented applications against them, are doing strategic boundary work: negotiating where the limits of data access fall.</p>
+      <p>ORDA is offered in that spirit.</p>
+      <p class="ref">Seiling et al. (2025). Data Access for Researchers under the Digital Services Act: From Policy to Practice. Weizenbaum Policy Paper 14.</p>
+    </div></div>
+    <div class="step" data-scene="load"><div class="txt">
+      <h2>The same problem, everywhere</h2>
+      <p>Data access under the DSA is one case of a wider problem across regulation today. AI makes it easy to draft complaints, appeals and information requests, so the volume and complexity of proceedings will grow everywhere.</p>
+      <p>UK public bodies already report AI-drafted complaints and Freedom of Information requests that are longer and harder to handle. Durham County Council received fewer FOI requests in the year from June 2025, yet took longer to process them.</p>
+      <p>Keeping up will mean expressing regulation, and the requests made under it, as data whose parts are linked by meaning, so that machines can help check them.</p>
+      <p class="ref">BBC News (2026), reporting on AI-drafted complaints and FOI requests · Guitton, Tamò-Larrieux &amp; Mayer (2022). A typology of automatically processable regulation. <i>Law, Innovation and Technology</i>.</p>
+    </div></div>
+  </div>
+</section>
+</div>
+
+<section class="outro" id="summary" data-bg="#FCFAF7">
+  <h3>What comes next</h3>
+  <div class="asks">
+    <div class="ask"><b>Model the full lifecycle</b><span>Extend ORDA beyond the request to decisions, fulfilment, verification, dispute resolution and data sharing.</span></div>
+    <div class="ask"><b>Write the shapes</b><span>Encode each Article 40 requirement as a SHACL shape that applicants and DSCs can both run.</span></div>
+    <div class="ask"><b>Test with regulators and platforms</b><span>Check ORDA against the questions DSCs and platforms need it to answer.</span></div>
+  </div>
+
+  <a class="btn" href="https://w3id.org/ORDA">ORDA ontology</a>
+  <a class="btn" href="https://theodi.org/insights/reports/missing-infrastructure-semantic-data-for-effective-scrutiny-of-online-platforms/" target="_blank" rel="noopener">ODI report: Missing infrastructure ↗</a>
+
+  <footer>
+    Stein, J., Simperl, E., Seiling, L.K., Palmieri, A., &amp; Shadbolt, N. Using Legal Knowledge Graphs and GenAI to Facilitate Research Data Access. Preprint submitted to the <i>Journal of Web Semantics</i>.<br>
+    Also cited: Bruns, A. (2021), After the 'APIcalypse': social media platforms and their fight against critical scholarly research, in S. Walker, D. Mercea &amp; M. Bastos (eds.), <i>Disinformation and Data Lockdown on Social Platforms</i>, Routledge, doi:10.4324/9781003206972-2 · Guitton, C., Tamò-Larrieux, A., &amp; Mayer, S. (2022), A typology of automatically processable regulation, <i>Law, Innovation and Technology</i> 14(2) · Akhtar, M., et al. (2024), Croissant: A Metadata Format for ML-Ready Datasets, NeurIPS Datasets and Benchmarks Track · Binns, R., Stein, J., Datta, S., Van Kleek, M., &amp; Shadbolt, N. (2025), Not Even Nice Work If You Can Get It: A Longitudinal Study of Uber's Algorithmic Pay and Pricing, FAccT '25, doi:10.1145/3715275.3732099 · Guitton, C., et al. (2024), The challenge of open-texture in law, <i>Artificial Intelligence and Law</i>, doi:10.1007/s10506-024-09390-1 · Seiling, LK, Iglesias Keller, C., Ohme, J., Klinger, U., &amp; de Vreese, C. (2025), Data Access for Researchers under the Digital Services Act: From Policy to Practice, Weizenbaum Policy Paper 14, doi:10.34669/WI.WPP/14.<br>
+    Mock-ups and figures marked illustrative show how ORDA could be used, not exact values. SHACL checks are a proposed extension.
+  </footer>
+</section>
+</main>
+
+<style>
+  .hero .logo-graph{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .logo-graph path{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-opacity:.25}
+  .logo-graph text{font-family:var(--mono)!important;font-size:11px;letter-spacing:.08em;fill:var(--ink);fill-opacity:0;transition:fill-opacity .7s}
+  .logo-graph.labels text{fill-opacity:.42}
+  .hero.exploded>.logos{position:absolute;inset:0;grid-column:auto;grid-row:auto;display:block;margin:0;padding:0;border:0;z-index:0;pointer-events:none}
+  .hero.exploded>.logos img{position:absolute;opacity:.32}
+  .hero.exploded>.logos img:nth-child(2){animation-delay:-1.3s} .hero.exploded>.logos img:nth-child(3){animation-delay:-2.6s} .hero.exploded>.logos img:nth-child(4){animation-delay:-3.9s}
+  @keyframes lgbob{50%{translate:0 -4px}}
+  .hero.exploded>.hero-c{display:block;text-align:center;max-width:1000px}
+  .hero.exploded>.hero-c h1.plain{margin:0 auto .3em}
+  .chapter{min-height:55vh;padding-bottom:6vh}
+</style>
+<script>
+(function(){
+  const hero=document.querySelector('.hero'), wrap=hero.querySelector(':scope>div'), logos=wrap.querySelector('.logos');
+  if(!logos) return;
+  const imgs=[...logos.querySelectorAll('img')], NS='http://www.w3.org/2000/svg';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SKIP={'1-3':1,'1-2':1};                      // no edge OMS–DSA40, OMS–ODI
+  const LINKS=[]; for(let i=0;i<imgs.length;i++) for(let j=i+1;j<imgs.length;j++) if(!SKIP[i+'-'+j]) LINKS.push({i,j,label:(i===0&&j===1)?'funded by':'collaborated with'});
+  let svg=null, centers=[], done=false, sim=null, nodes=null, paths=[];
+  const START_W=[[.38,.24],[.62,.34],[.37,.72],[.62,.8]], START_N=[[.1,.36],[.84,.18],[.16,.84],[.9,.6]]; let START=START_N;
+  let TC={x:0,y:0}, TRG=null;
+  function makeNodes(){
+    const W=hero.clientWidth, H=hero.clientHeight, wide=W>820, XMIN=wide?W*.28:0, XMAX=wide?W*.72:W; START=wide?START_W:START_N;
+    const t=(hero.querySelector('.hero-c h1')||wrap).getBoundingClientRect(), hr=hero.getBoundingClientRect();
+    const title={fx:t.left-hr.left+t.width/2, fy:t.top-hr.top+t.height/2+40, r:Math.max(t.width,t.height)/2+20, title:true}; TC={x:title.fx,y:title.fy};
+    nodes=imgs.map((im,i)=>({i, w:im.offsetWidth, h:im.offsetHeight, r:Math.hypot(im.offsetWidth,im.offsetHeight)/2+28,
+      x:(START[i%4][0]+(Math.random()-.5)*.06)*W, y:(START[i%4][1]+(Math.random()-.5)*.06)*H}));
+    const links=LINKS.map(l=>({source:nodes[l.i], target:nodes[l.j]}));
+    const pad=n=>{ n.x=Math.min(Math.max(n.x,XMIN+n.w/2+20),XMAX-n.w/2-20); n.y=Math.min(Math.max(n.y,n.h/2+20),H-n.h/2-20); };
+    const TR=TRG=wide?null:{x0:t.left-hr.left-30,x1:t.right-hr.left+30,y0:t.top-hr.top-30,y1:t.top-hr.top+t.height+110};
+    const avoid=()=>TR&&nodes.forEach(n=>{ const x0=TR.x0-n.w/2,x1=TR.x1+n.w/2,y0=TR.y0-n.h/2,y1=TR.y1+n.h/2; if(n.x>x0&&n.x<x1&&n.y>y0&&n.y<y1){ const dl=n.x-x0,dr=x1-n.x,du=n.y-y0,dd=y1-n.y,m=Math.min(dl,dr,du,dd); if(m===dl)n.vx-=dl*.2; else if(m===dr)n.vx+=dr*.2; else if(m===du)n.vy-=du*.2; else n.vy+=dd*.2; } });
+    sim=d3.forceSimulation(nodes)
+      .force('link',d3.forceLink(links).distance(()=>wide?Math.min(W*.44,H)*.55:Math.min(W,H)*.5).strength(.03))
+      .force('charge',d3.forceManyBody().strength(-60))
+      .force('collide',d3.forceCollide(d=>d.r).strength(.9))
+      .force('avoid',avoid)
+      .force('x',d3.forceX(d=>START[d.i%4][0]*W).strength(wide?.1:.05))
+      .force('y',d3.forceY(d=>START[d.i%4][1]*H).strength(wide?.1:.05))
+      .stop();
+    for(let k=0;k<320;k++){ sim.tick(); nodes.forEach(pad); }
+    sim.on('tick',()=>{ nodes.forEach(n=>{ pad(n); }); place(); draw(); });
+    return pad;
+  }
+  function place(){
+    centers=nodes.map(n=>{ const im=imgs[n.i]; im.style.left=(n.x-n.w/2)+'px'; im.style.top=(n.y-n.h/2)+'px'; return {cx:n.x,cy:n.y,w:n.w,h:n.h}; });
+  }
+  function layout(){ if(sim) sim.stop(); makeNodes(); place(); }
+  function trim(a,b){
+    const dx=b.cx-a.cx, dy=b.cy-a.cy;
+    const s=Math.min((a.w/2+12)/Math.max(Math.abs(dx),1e-6),(a.h/2+12)/Math.max(Math.abs(dy),1e-6));
+    return [a.cx+dx*s,a.cy+dy*s];
+  }
+  function curve(a,b,k){
+    const p=trim(a,b), q=trim(b,a), mx=(p[0]+q[0])/2, my=(p[1]+q[1])/2, dx=q[0]-p[0], dy=q[1]-p[1], L=Math.hypot(dx,dy)||1;
+    // bow each edge away from the title so lines curve around it
+    const nx=-dy/L, ny=dx/L, side=((mx+nx*10-TC.x)**2+(my+ny*10-TC.y)**2) > ((mx-nx*10-TC.x)**2+(my-ny*10-TC.y)**2) ? 1 : -1;
+    const hits=(cx,cy)=>{ if(!TRG) return 0; let c=0; for(let s=1;s<24;s++){ const u=s/24, x=(1-u)*(1-u)*p[0]+2*u*(1-u)*cx+u*u*q[0], y=(1-u)*(1-u)*p[1]+2*u*(1-u)*cy+u*u*q[1];
+      if(x>TRG.x0-8&&x<TRG.x1+8&&y>TRG.y0-8&&y<TRG.y1+8) c++; } return c; };
+    let bend=side*L*.05, best=1e9;
+    for(const sd of [side,-side]) for(let f=.05; f<=.35; f+=.05){ const c=hits(mx+nx*sd*L*f,my+ny*sd*L*f), score=c*1000+f; if(score<best){ best=score; bend=sd*L*f; } if(!c) break; }
+    return 'M'+p[0]+','+p[1]+'Q'+(mx+nx*bend)+','+(my+ny*bend)+' '+q[0]+','+q[1];
+  }
+  function draw(){
+    paths.forEach((p,k)=>{ const l=LINKS[k]; let a=centers[l.i], b=centers[l.j]; if(a.cx>b.cx) [a,b]=[b,a]; p.setAttribute('d',curve(a,b,k)); });
+  }
+  function edges(animate){
+    if(svg) svg.remove();
+    svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','logo-graph'); svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox','0 0 '+hero.clientWidth+' '+hero.clientHeight);
+    hero.insertBefore(svg,hero.firstChild); paths=[];
+    LINKS.forEach((l,k)=>{
+      const id='lg-e'+k, path=document.createElementNS(NS,'path'); path.setAttribute('id',id); svg.appendChild(path); paths.push(path);
+      let a=centers[l.i], b=centers[l.j]; if(a.cx>b.cx) [a,b]=[b,a]; path.setAttribute('d',curve(a,b,k));
+      const t=document.createElementNS(NS,'text'); t.setAttribute('dy','-7');
+      const tp=document.createElementNS(NS,'textPath'); tp.setAttribute('href','#'+id); tp.setAttribute('startOffset','50%'); tp.setAttribute('text-anchor','middle'); tp.textContent=l.label;
+      t.appendChild(tp); if(path.getTotalLength()>l.label.length*7.6+16) svg.appendChild(t);
+      if(animate){ const L=path.getTotalLength(); path.style.strokeDasharray=L; path.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:800,delay:k*120,easing:'ease-out',fill:'both'}).finished.then(()=>{ path.style.strokeDasharray=''; }); }
+    });
+    if(animate) setTimeout(()=>svg&&svg.classList.add('labels'),LINKS.length*120+500); else svg.classList.add('labels');
+    if(!reduce && sim){ // keep the graph gently alive
+      setTimeout(()=>{ sim.force('jitter',()=>{ nodes.forEach(n=>{ n.vx+=(Math.random()-.5)*.6; n.vy+=(Math.random()-.5)*.6; }); }).alphaDecay(0).alphaTarget(.012).velocityDecay(.85).restart(); }, animate?LINKS.length*120+900:0);
+    }
+  }
+  function explode(){
+    if(done) return; done=true;
+    const text=[wrap.querySelector('h1'),wrap.querySelector('.meta')].filter(Boolean);
+    const first=new Map([...imgs,...text].map(e=>[e,e.getBoundingClientRect()]));
+    wrap.classList.add('hero-c'); hero.insertBefore(logos,wrap); hero.classList.add('exploded');
+    layout();
+    if(reduce){ edges(false); return; }
+    imgs.forEach((im,i)=>{
+      const f=first.get(im), l=im.getBoundingClientRect();
+      const T='translate('+(f.left-l.left)+'px,'+(f.top-l.top)+'px)', r=[-6,5,-4,6][i%4];
+      im.animate([
+        {transform:T,opacity:1,easing:'ease-in-out'},
+        {offset:.14,transform:T+' scale(1.12) rotate('+r+'deg)',opacity:1,easing:'ease-in-out'},
+        {offset:.28,transform:T+' scale(.9) rotate('+(-r)+'deg)',opacity:1,easing:'cubic-bezier(.34,1.6,.5,1)'},
+        {transform:'none',opacity:.32}
+      ],{duration:1700,delay:i*90,fill:'backwards'});
+    });
+    text.forEach(el=>{
+      const f=first.get(el), l=el.getBoundingClientRect();
+      el.animate([{transform:'translate('+(f.left-l.left)+'px,'+(f.top-l.top)+'px)'},{transform:'none'}],{duration:1000,delay:380,easing:'cubic-bezier(.65,0,.35,1)',fill:'backwards'});
+    });
+    setTimeout(()=>edges(true),1500);
+  }
+  function go(){ setTimeout(explode, reduce?0:900); }
+  if(document.readyState==='complete') go(); else addEventListener('load',go);
+  let rt; addEventListener('resize',()=>{ if(!done) return; clearTimeout(rt); rt=setTimeout(()=>{ layout(); edges(false); },120); });
+  addEventListener('scroll',()=>{ if(sim) (hero.getBoundingClientRect().bottom<0 ? sim.stop() : (done && sim.alpha()>0 && sim.restart())); },{passive:true});
+})();
+</script>
+<script src="../lib/d3.min.js"></script>
+<script src="../lib/scrollama.min.js"></script>
+<script src="story.js"></script>
+
+<style id="zhuzz">
+  @font-face{font-family:'Plex Cond';src:url(../assets/fonts/IBMPlexSansCondensed-SemiBold.ttf) format('truetype');font-weight:600;font-display:swap}
+  @font-face{font-family:'Plex Cond';src:url(../assets/fonts/IBMPlexSansCondensed-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
+  /* soft colour fields + grain behind everything */
+  body{position:relative;transition:background-color .7s ease}
+  body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
+    background:radial-gradient(38vmax 30vmax at 8% 18%,rgba(230,0,126,.10),transparent 70%),
+               radial-gradient(42vmax 34vmax at 92% 30%,rgba(0,170,180,.13),transparent 70%),
+               radial-gradient(36vmax 30vmax at 60% 92%,rgba(226,192,68,.16),transparent 70%);
+    animation:zdrift 28s ease-in-out infinite alternate}
+  body::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.07;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  @keyframes zdrift{to{transform:translate3d(3vmax,-2vmax,0) rotate(4deg)}}
+  main,header.hero{position:relative;z-index:0}
+  .hero{background:transparent!important}
+
+  /* top progress bar */
+  #zprog{position:fixed;left:0;top:0;height:5px;width:100%;z-index:10000;transform-origin:0 50%;transform:scaleX(0);
+    background:linear-gradient(90deg,#E6007E,#E2C044 50%,#00AAB4)}
+
+  /* cards: chunky offset shadow in the card's accent colour, slight tilt that straightens when active */
+  .step .txt:not(.aside){border:2px solid #14213D!important;border-top-width:6px!important;
+    box-shadow:9px 9px 0 var(--zacc,#E6007E)!important;transform:rotate(-.6deg);transition:transform .5s cubic-bezier(.2,.8,.2,1.2),box-shadow .5s}
+  .step:nth-child(odd) .txt{--zacc:#00AAB4;border-top-color:#00AAB4!important}
+  .step:nth-child(even) .txt{--zacc:#E6007E;border-top-color:#E6007E!important}
+  .step:nth-child(3n) .txt{--zacc:#E2C044;border-top-color:#E2C044!important}
+  .step:nth-child(even) .txt:not(.aside){transform:rotate(.6deg)}
+  .step.is-active .txt:not(.aside){transform:none;box-shadow:12px 12px 0 var(--zacc,#E6007E)!important}
+  .step .txt h2{letter-spacing:-.01em}
+  .step .txt b{background:linear-gradient(transparent 58%,rgba(226,192,68,.6) 58%);padding:0 2px}
+  .term{background:rgba(0,170,180,.12);color:#00616A!important;padding:1px 5px;border-radius:3px}
+
+  /* buttons */
+  .btn{border:2px solid #14213D!important;box-shadow:4px 4px 0 #E6007E;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #00AAB4;background:#14213D!important;color:#fff!important}
+
+  /* graphics float a little */
+  .graphic svg{filter:drop-shadow(0 18px 30px rgba(20,33,61,.10))}
+
+  /* outro: ask cards */
+  .outro h3{font-size:clamp(30px,4vw,48px)!important;background:linear-gradient(90deg,#E6007E,#00AAB4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .asks{border:0!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}
+  .ask{display:block!important;background:#fff;border:2px solid #14213D!important;padding:20px 20px 22px!important;box-shadow:7px 7px 0 var(--zacc);color:var(--dim)}
+  .ask:nth-child(1){--zacc:#E6007E} .ask:nth-child(2){--zacc:#00AAB4} .ask:nth-child(3){--zacc:#E2C044} .ask:nth-child(4){--zacc:#789E9E}
+  .ask b{display:block;margin-bottom:10px;font-size:13px!important}
+
+  /* case-file type: stamped typewriter for big titles, typed headings for cards */
+  .bgt{font-family:'Plex Cond','IBM Plex Sans Condensed','Arial Narrow',sans-serif!important;font-style:normal!important;font-weight:700!important;letter-spacing:-.025em;line-height:.9;
+    color:rgba(20,33,61,.13)!important;-webkit-text-stroke:0;background:none;opacity:1;max-width:16ch}
+  .hero h1,.hero h1.plain{font-family:'Plex Cond','IBM Plex Sans Condensed','Arial Narrow',sans-serif!important;font-style:normal!important;font-weight:700!important;letter-spacing:-.02em;line-height:1}
+  .step .txt h2,.outro h3,.txt.aside h3{font-family:'Plex Cond','IBM Plex Sans Condensed','Arial Narrow',sans-serif!important;font-style:normal!important;font-weight:600!important;letter-spacing:.005em}
+  .step .txt h2{font-size:23px;line-height:1.15}
+  .outro h3{background:none!important;color:#14213D!important;-webkit-text-fill-color:#14213D}
+  .outro h3::after{content:"";display:block;width:64px;height:5px;margin-top:12px;background:linear-gradient(90deg,#E6007E,#E2C044,#00AAB4)}
+  .chapter:has(.chap-dek){min-height:100vh!important;padding-bottom:12vh}
+  .chap-dek{position:relative;z-index:1}
+  @media (prefers-reduced-motion:reduce){body::before{animation:none}.step .txt{transform:none!important}}
+</style>
+<div id="zprog" aria-hidden="true"></div>
+<script>
+(()=>{const p=document.getElementById('zprog');const f=()=>{const d=document.documentElement;p.style.transform='scaleX('+(d.scrollTop/(d.scrollHeight-d.clientHeight||1))+')'};addEventListener('scroll',f,{passive:true});f();})();
+</script>
+<div id="zsec" aria-hidden="true"><span class="n"></span><span class="t"></span></div>
+<style>
+  #zsec{position:fixed;left:18px;top:16px;z-index:9998;display:flex;align-items:center;gap:8px;font-family:'Plex Cond','IBM Plex Sans Condensed','Arial Narrow',sans-serif;font-weight:600;
+    font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#14213D;background:#fff;border:2px solid #14213D;box-shadow:4px 4px 0 var(--zacc,#E6007E);
+    padding:5px 10px 5px 6px;opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s,box-shadow .35s;pointer-events:none;max-width:calc(100vw - 60px)}
+  #zsec.on{opacity:1;transform:none}
+  #zsec .n{background:#14213D;color:#fff;padding:1px 6px;font-weight:400}
+  #zsec .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:600px){#zsec{font-size:11px;left:10px;top:12px}}
+</style>
+<script>
+(()=>{const el=document.getElementById('zsec'),n=el.querySelector('.n'),t=el.querySelector('.t');
+ const acc=['#E6007E','#00AAB4','#E2C044','#789E9E'];
+ const ws=[...document.querySelectorAll('.chap-wrap')];
+ const upd=()=>{const y=innerHeight*0.3;let cur=-1;ws.forEach((w,i)=>{const r=w.getBoundingClientRect();if(r.top<=y&&r.bottom>y)cur=i;});
+  if(cur<0){el.classList.remove('on');return;}
+  const w=ws[cur],txt=(w.querySelector('.bgt')||{}).textContent||'';
+  n.textContent=String(cur+1).padStart(2,'0');t.textContent=txt.trim();el.style.setProperty('--zacc',acc[cur%acc.length]);el.classList.add('on');};
+ addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();})();
+</script>
+</body>
+</html>
