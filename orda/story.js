@@ -230,8 +230,7 @@
     const rows = g.selectAll('g.st').data(st).join('g').attr('class', 'st').attr('transform', (d, i) => `translate(0,${Y0 + i * DY})`);
     rows.append('circle').attr('cx', X).attr('r', 22).attr('fill', '#fff').attr('stroke', d => d[2]).attr('stroke-width', 3);
     rows.append('text').attr('x', X).attr('y', 6).attr('text-anchor', 'middle').attr('class', 'num').style('font-size', '16px').style('fill', C.ink).text((d, i) => i + 1);
-    rows.append('text').attr('x', X + 44).attr('y', -4).style('font-size', '16px').style('font-weight', 700).style('fill', C.ink).text(d => d[0]);
-    rows.append('text').attr('x', X + 44).attr('y', 17).style('font-size', '12.5px').style('fill', C.muted).text(d => d[1]);
+    rows.append('text').attr('x', X + 44).attr('y', 6).style('font-size', '16px').style('font-weight', 700).style('fill', C.ink).text(d => d[0]);
     const groups = [['Researcher', 0, 0, C.pink], ['DSA Assistant', 1, 3, C.aqua]];
     const br = g.selectAll('g.br').data(groups).join('g').attr('class', 'br');
     br.append('line').attr('x1', 600).attr('x2', 600).attr('y1', d => Y0 + d[1] * DY - 24).attr('y2', d => Y0 + d[2] * DY + 24).attr('stroke', d => d[3]).attr('stroke-width', 3);
@@ -381,7 +380,7 @@
       inter.append('circle').attr('cx', (x1 + x2) / 2).attr('cy', (y1 + y2) / 2).attr('r', 13).attr('fill', '#fff').attr('stroke', C.pink);
       inter.append('text').attr('x', (x1 + x2) / 2).attr('y', (y1 + y2) / 2 + 5).attr('text-anchor', 'middle').attr('class', 'num').style('fill', C.pink).text('?');
     });
-    N.forEach(n => box(inter, n.x, n.y, 140, 70, n.k, { sub: n.d }));
+    N.forEach(n => box(inter, n.x, n.y, 140, 70, n.k));
     inter.append('text').attr('x', 320).attr('y', 520).attr('text-anchor', 'middle').attr('class', 'num').style('fill', C.pink).style('font-size', '14px').style('letter-spacing', '0.1em').text('NO SHARED, MACHINE-READABLE RECORD');
     s.enter = mode => {
       if (mode === 'legal') {
@@ -589,8 +588,7 @@
     const r1 = row(104, 'Developed with', ['Google', 'Meta', 'Hugging Face', 'NASA', 'Universities'], C.ochre, ['Google', 'Meta']);
     const hub = g.append('g').attr('transform', `translate(${X0},214)`);
     hub.append('rect').attr('width', W).attr('height', 62).attr('fill', C.pink);
-    hub.append('text').attr('x', W / 2).attr('y', 27).attr('text-anchor', 'middle').style('font-size', '16px').style('font-weight', 700).style('fill', '#fff').text('Croissant 1.0');
-    hub.append('text').attr('x', W / 2).attr('y', 47).attr('text-anchor', 'middle').style('font-size', '11.5px').style('fill', '#fff').text('Built on schema.org · MLCommons, 2024');
+    hub.append('text').attr('x', W / 2).attr('y', 37).attr('text-anchor', 'middle').style('font-size', '16px').style('font-weight', 700).style('fill', '#fff').text('Croissant 1.0');
     const r2 = row(318, 'Published by', ['Hugging Face', 'Kaggle', 'OpenML'], C.aqua);
     const r3 = row(394, 'Loaded by', ['TensorFlow', 'PyTorch', 'JAX'], C.sky);
     const r4 = row(470, 'Recommended by', ['NeurIPS Datasets & Benchmarks'], C.lilac);
@@ -624,10 +622,9 @@
       c.append('image').attr('href', AS + 'cat/' + p.img + '.jpg').attr('width', IW).attr('height', IH).attr('preserveAspectRatio', 'xMidYMin slice').attr('clip-path', `url(#clip-${p.img})`);
       c.append('rect').attr('width', IW).attr('height', IH).attr('fill', 'none').attr('stroke', 'rgba(0,33,71,.45)');
       c.append('text').attr('x', IW + 22).attr('y', 22).style('font-size', '15px').style('font-weight', 700).style('fill', C.ink).text(p.k);
-      c.append('text').attr('x', IW + 22).attr('y', 40).style('font-size', '11px').style('fill', C.muted).text(p.url);
       p.notes.forEach((n, j) => {
-        c.append('rect').attr('x', IW + 22).attr('y', 58 + j * 26).attr('width', 6).attr('height', 6).attr('fill', j ? C.pink : C.aqua);
-        c.append('text').attr('class', 'chk').attr('x', IW + 36).attr('y', 65 + j * 26).style('font-size', '12px').style('fill', C.ink).text(n);
+        c.append('rect').attr('x', IW + 22).attr('y', 40 + j * 26).attr('width', 6).attr('height', 6).attr('fill', j ? C.pink : C.aqua);
+        c.append('text').attr('class', 'chk').attr('x', IW + 36).attr('y', 47 + j * 26).style('font-size', '12px').style('fill', C.ink).text(n);
       });
       return c;
     });
@@ -723,7 +720,7 @@
     s.enter = mode => {
       const v = views[mode];
       ttl.text(mode === 'dsc' ? 'What a Digital Services Coordinator could see' : 'What a platform operator could see');
-      lh.text(v.h); ls.text(v.sub); rh.text(v.rh);
+      lh.text(v.h); ls.text(""); rh.text(v.rh);
       rows.selectAll('*').remove(); graph.selectAll('*').remove();
       const rr = rows.selectAll('g').data(v.r).join('g').attr('transform', (d, i) => `translate(36,${160 + i * 48})`).attr('opacity', 0);
       rr.append('rect').attr('width', 298).attr('height', 40).attr('rx', 5).attr('fill', '#fff').attr('stroke', '#d6deea');
