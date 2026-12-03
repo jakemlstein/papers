@@ -633,21 +633,19 @@
     });
     // DSAR schema drift, from the Uber audit (FAccT 2025, §3.2 and §4.3)
     const uv = g.append('g').attr('opacity', 0);
-    uv.append('text').attr('x', 30).attr('y', 92).style('font-size', '13px').style('fill', C.ink).text('One Uber data request: 40–45 files, around 35 of them CSVs');
     const tbl = (x, label, sub, rows) => {
       const t = uv.append('g').attr('transform', `translate(${x},120)`);
       t.append('text').attr('y', 0).style('font-size', '13px').style('font-weight', 700).style('fill', C.ink).text(label);
-      t.append('text').attr('y', 16).attr('class', 'lbl-s').text(sub);
-      const rs = t.selectAll('g.r').data(rows).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${34 + i * 34})`);
+      if (sub) t.append('text').attr('y', 16).attr('class', 'lbl-s').text(sub);
+      const rs = t.selectAll('g.r').data(rows).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${18 + i * 34})`);
       rs.append('rect').attr('width', 260).attr('height', 28).attr('fill', d => (d.f ? 'rgba(230,0,126,.15)' : C.panel)).attr('stroke', d => (d.f ? C.pink : 'rgba(0,33,71,.35)'));
       rs.append('text').attr('x', 10).attr('y', 18).style('font-size', '12px').style('fill', d => (d.dead ? 'rgba(0,33,71,.4)' : C.ink)).text(d => d.k);
       rs.filter(d => d.note).append('text').attr('x', 250).attr('y', 18).attr('text-anchor', 'end').style('font-size', '10.5px').style('fill', C.pink).text(d => d.note);
-      rs.filter(d => d.dead).append('line').attr('x1', 8).attr('x2', 120).attr('y1', 14).attr('y2', 14).attr('stroke', C.pink).attr('stroke-width', 2);
+      rs.filter(d => d.dead).append('line').attr('x1', 8).attr('x2', 190).attr('y1', 14).attr('y2', 14).attr('stroke', C.pink).attr('stroke-width', 2);
       return t;
     };
-    const before = tbl(30, 'Before Feb 2022', 'Trips.csv / Payments.csv', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission' }]);
-    const after = tbl(340, 'After Feb 2022', 'same files, same platform', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare', f: 1, note: 'no longer the customer fare' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission', f: 1, dead: 1, note: 'removed' }]);
-    uv.append('text').attr('x', 30).attr('y', 340).style('font-size', '12.5px').style('fill', 'rgba(0,33,71,.75)').text('No unique trip ID links the tables, so payments had to be matched to trips by timestamp.');
+    const before = tbl(30, 'Before Feb 2022', '', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission' }]);
+    const after = tbl(340, 'After Feb 2022', '', [{ k: 'Trips.csv · trip times' }, { k: 'Trips.csv · distance, duration' }, { k: 'Trips.csv · original fare', f: 1, note: 'meaning changed' }, { k: 'Payments.csv · driver payment' }, { k: 'Payments.csv · commission', f: 1, dead: 1, note: 'removed' }]);
     s.enter = mode => {
       if (mode === 'catalogues') {
         ttl.text('What Meta, Google and X publish as DSA data catalogues');
